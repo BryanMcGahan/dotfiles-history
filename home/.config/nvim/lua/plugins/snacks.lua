@@ -137,13 +137,18 @@ vim.api.nvim_create_autocmd('QuitPre', {
   group = vim.api.nvim_create_augroup('snacks-explorer-last-window', { clear = true }),
   callback = function()
     local cur = vim.api.nvim_get_current_win()
+    local snacks_wins = {}
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
       local is_float = vim.api.nvim_win_get_config(win).relative ~= ''
-      local is_picker = vim.bo[vim.api.nvim_win_get_buf(win)].filetype:match '^snacks_' ~= nil
-      if win ~= cur and not is_float and not is_picker then return end -- another real window remains
+      local is_snacks = vim.bo[vim.api.nvim_win_get_buf(win)].filetype:match '^snacks_' ~= nil
+      if win ~= cur and not is_float and not is_snacks then return end -- another real window remains
+      if win ~= cur and is_snacks then table.insert(snacks_wins, win) end
     end
-    for _, p in ipairs(pick.get { source = 'explorer' }) do
-      p:close()
+    if #pick.get { source = 'explorer' } == 0 then return end
+    -- Close the explorer's windows right now: picker:close() is deferred, and :q would
+    -- run first and close your file window instead of quitting
+    for _, win in ipairs(snacks_wins) do
+      pcall(vim.api.nvim_win_close, win, true)
     end
   end,
 })
