@@ -12,44 +12,40 @@ gitsigns.setup {
     topdelete = { text = '‾' }, ---@diagnostic disable-line: missing-fields
     changedelete = { text = '~' }, ---@diagnostic disable-line: missing-fields
   },
-  -- gitsigns.nvim's recommended keymaps:
+  -- LazyVim's git hunk keymaps (<leader>gh). Toggle the signs with <leader>uG (lua/plugins/snacks.lua)
   on_attach = function(bufnr)
-    -- Navigation
-    vim.keymap.set('n', ']c', function()
+    local function map(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc, silent = true }) end
+
+    -- Navigation (in diff mode ]c / [c still move between changes)
+    map('n', ']h', function()
       if vim.wo.diff then
         vim.cmd.normal { ']c', bang = true }
       else
         gitsigns.nav_hunk 'next'
       end
-    end, { desc = 'Jump to next git [c]hange', buf = bufnr })
-
-    vim.keymap.set('n', '[c', function()
+    end, 'Next Hunk')
+    map('n', '[h', function()
       if vim.wo.diff then
         vim.cmd.normal { '[c', bang = true }
       else
         gitsigns.nav_hunk 'prev'
       end
-    end, { desc = 'Jump to previous git [c]hange', buf = bufnr })
+    end, 'Prev Hunk')
+    map('n', ']H', function() gitsigns.nav_hunk 'last' end, 'Last Hunk')
+    map('n', '[H', function() gitsigns.nav_hunk 'first' end, 'First Hunk')
 
-    -- Visual mode actions
-    vim.keymap.set('v', '<leader>hs', function() gitsigns.stage_hunk { vim.fn.line '.', vim.fn.line 'v' } end, { desc = 'git [s]tage hunk', buf = bufnr })
-    vim.keymap.set('v', '<leader>hr', function() gitsigns.reset_hunk { vim.fn.line '.', vim.fn.line 'v' } end, { desc = 'git [r]eset hunk', buf = bufnr })
-    -- Normal mode actions
-    vim.keymap.set('n', '<leader>hs', gitsigns.stage_hunk, { desc = 'git [s]tage hunk', buf = bufnr })
-    vim.keymap.set('n', '<leader>hr', gitsigns.reset_hunk, { desc = 'git [r]eset hunk', buf = bufnr })
-    vim.keymap.set('n', '<leader>hS', gitsigns.stage_buffer, { desc = 'git [S]tage buffer', buf = bufnr })
-    vim.keymap.set('n', '<leader>hR', gitsigns.reset_buffer, { desc = 'git [R]eset buffer', buf = bufnr })
-    vim.keymap.set('n', '<leader>hp', gitsigns.preview_hunk, { desc = 'git [p]review hunk', buf = bufnr })
-    vim.keymap.set('n', '<leader>hi', gitsigns.preview_hunk_inline, { desc = 'git preview hunk [i]nline', buf = bufnr })
-    vim.keymap.set('n', '<leader>hb', function() gitsigns.blame_line { full = true } end, { desc = 'git [b]lame line', buf = bufnr })
-    vim.keymap.set('n', '<leader>hd', gitsigns.diffthis, { desc = 'git [d]iff against index', buf = bufnr })
-    vim.keymap.set('n', '<leader>hD', function() gitsigns.diffthis '~' end, { desc = 'git [D]iff against last commit', buf = bufnr })
-    vim.keymap.set('n', '<leader>hQ', function() gitsigns.setqflist 'all' end, { desc = 'git hunk [Q]uickfix list (all files in repo)', buf = bufnr })
-    vim.keymap.set('n', '<leader>hq', gitsigns.setqflist, { desc = 'git hunk [q]uickfix list (all changes in this file)', buf = bufnr })
-    -- Toggles
-    vim.keymap.set('n', '<leader>tb', gitsigns.toggle_current_line_blame, { desc = '[T]oggle git show [b]lame line', buf = bufnr })
-    vim.keymap.set('n', '<leader>tw', gitsigns.toggle_word_diff, { desc = '[T]oggle git intra-line [w]ord diff', buf = bufnr })
-    -- Text object
-    vim.keymap.set({ 'o', 'x' }, 'ih', gitsigns.select_hunk, { desc = 'text object [i]nside [h]unk', buf = bufnr })
+    -- Actions. Staging a staged hunk again unstages it.
+    map({ 'n', 'x' }, '<leader>ghs', ':Gitsigns stage_hunk<CR>', 'Stage Hunk')
+    map({ 'n', 'x' }, '<leader>ghr', ':Gitsigns reset_hunk<CR>', 'Reset Hunk')
+    map('n', '<leader>ghS', gitsigns.stage_buffer, 'Stage Buffer')
+    map('n', '<leader>ghR', gitsigns.reset_buffer, 'Reset Buffer')
+    map('n', '<leader>ghp', gitsigns.preview_hunk_inline, 'Preview Hunk Inline')
+    map('n', '<leader>ghb', function() gitsigns.blame_line { full = true } end, 'Blame Line')
+    map('n', '<leader>ghB', function() gitsigns.blame() end, 'Blame Buffer')
+    map('n', '<leader>ghd', gitsigns.diffthis, 'Diff This')
+    map('n', '<leader>ghD', function() gitsigns.diffthis '~' end, 'Diff This ~')
+
+    -- Text object: ih selects the hunk under the cursor (e.g. dih, yih)
+    map({ 'o', 'x' }, 'ih', ':<C-U>Gitsigns select_hunk<CR>', 'GitSigns Select Hunk')
   end,
 }
