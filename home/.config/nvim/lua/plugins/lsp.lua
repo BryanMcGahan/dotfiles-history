@@ -20,32 +20,19 @@ vim.api.nvim_create_autocmd('LspAttach', {
       vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
     end
 
-    -- Rename the variable under your cursor.
-    --  Most Language Servers support renaming across files, etc.
-    map('grn', vim.lsp.buf.rename, '[R]e[n]ame')
+    -- LazyVim's LSP keys. gd / gr / gI / gy / gD and the symbol pickers are in lua/plugins/snacks.lua.
+    -- K (hover) is a Neovim default.
+    map('gK', vim.lsp.buf.signature_help, 'Signature Help')
+    map('<C-k>', vim.lsp.buf.signature_help, 'Signature Help', 'i')
+    map('<leader>ca', vim.lsp.buf.code_action, 'Code Action', { 'n', 'x' })
+    map('<leader>cA', function() vim.lsp.buf.code_action { apply = true, context = { only = { 'source' }, diagnostics = {} } } end, 'Source Action')
+    map('<leader>cr', vim.lsp.buf.rename, 'Rename')
+    map('<leader>cc', vim.lsp.codelens.run, 'Run Codelens', { 'n', 'x' })
+    map('<leader>cC', function() vim.lsp.codelens.refresh { bufnr = event.buf } end, 'Refresh & Display Codelens')
+    map('<leader>cl', '<cmd>checkhealth vim.lsp<cr>', 'Lsp Info')
 
-    -- Execute a code action, usually your cursor needs to be on top of an error
-    -- or a suggestion from your LSP for this to activate.
-    map('gra', vim.lsp.buf.code_action, '[G]oto Code [A]ction', { 'n', 'x' })
-
-    -- WARN: This is not Goto Definition, this is Goto Declaration.
-    --  For example, in C this would take you to the header.
-    map('grD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
-
-    -- The same actions under <leader>c, where LazyVim had them
-    map('<leader>ca', vim.lsp.buf.code_action, '[C]ode [A]ction', { 'n', 'x' })
-    map('<leader>cr', vim.lsp.buf.rename, '[C]ode [R]ename')
-
-    -- Highlighting references of the word under the cursor is done by snacks words (lua/plugins/snacks.lua)
-
-    -- The following code creates a keymap to toggle inlay hints in your
-    -- code, if the language server you are using supports them
-    --
-    -- This may be unwanted, since they displace some of your code
-    local client = vim.lsp.get_client_by_id(event.data.client_id)
-    if client and client:supports_method('textDocument/inlayHint', event.buf) then
-      map('<leader>th', function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }) end, '[T]oggle Inlay [H]ints')
-    end
+    -- Highlighting references of the word under the cursor is done by snacks words (lua/plugins/snacks.lua).
+    -- Inlay hints are toggled with <leader>uh (also in lua/plugins/snacks.lua).
   end,
 })
 
