@@ -56,6 +56,11 @@ cc = { os = "linux", names = { apt = "build-essential", dnf = "gcc", pacman = "b
 "~/.bin" = { mode = "track" }
 "~/.config/mise" = { mode = "track" }
 
+# ------------------------------------------------------------- services
+# Saves tracked dotfiles as they change and syncs them (macOS LaunchAgent).
+[bootstrap.services.mise-history]
+builtin = "history-watch"
+
 # --------------------------------------------------------------- shell
 [bootstrap.user]
 login_shell = "zsh"
