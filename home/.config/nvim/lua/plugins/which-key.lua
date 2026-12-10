@@ -9,15 +9,23 @@ require('which-key').setup {
   icons = { mappings = vim.g.have_nerd_font },
   -- Document existing key chains
   spec = {
-    { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
-    { '<leader>t', group = '[T]oggle' },
-    { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
-    { '<leader>g', group = '[G]it', mode = { 'n', 'x' } },
-    { 'gr', group = 'LSP Actions', mode = { 'n' } },
-    { '<leader>b', group = '[B]uffer' },
-    { '<leader>c', group = '[C]ode', mode = { 'n', 'x' } },
-    { '<leader>w', group = '[W]indow' },
-    { 's', group = 'Surround', mode = { 'n', 'x' } },
+    { '<leader><tab>', group = 'tabs' },
+    { '<leader>b', group = 'buffer' },
+    { '<leader>c', group = 'code', mode = { 'n', 'x' } },
+    { '<leader>f', group = 'file/find' },
+    { '<leader>g', group = 'git', mode = { 'n', 'x' } },
+    { '<leader>gh', group = 'hunks', mode = { 'n', 'x' } },
+    { '<leader>q', group = 'quit/session' },
+    { '<leader>s', group = 'search', mode = { 'n', 'x' } },
+    { '<leader>u', group = 'ui' },
+    { '<leader>w', group = 'windows' },
+    { '<leader>x', group = 'diagnostics/quickfix' },
+    { '[', group = 'prev' },
+    { ']', group = 'next' },
+    { 'g', group = 'goto' },
+    { 'gs', group = 'surround', mode = { 'n', 'x' } },
+    { 'ga', group = 'calls' },
+    { 'z', group = 'fold' },
   },
 }
 
