@@ -1,6 +1,7 @@
--- Dashboard shown when Neovim starts without a file. Press a key to pick an item.
--- snacks.nvim bundles many tools; only the dashboard is turned on here.
---  See `:help snacks-dashboard`
+-- snacks.nvim bundles many tools. Turned on here:
+--  - dashboard: shown when Neovim starts without a file. See `:help snacks-dashboard`
+--  - picker: fuzzy finder for files, grep, LSP, help and more. See `:help snacks-picker`
+--    In a picker, ? shows its keymaps. Snacks.picker.pickers() lists every picker.
 
 local gh = require('config.pack').gh
 
@@ -10,6 +11,8 @@ vim.pack.add { gh 'folke/snacks.nvim' }
 local function icon(i) return vim.g.have_nerd_font and i or '' end
 
 require('snacks').setup {
+  -- Also replaces vim.ui.select (code actions, etc.) with a picker
+  picker = { enabled = true, ui_select = true },
   dashboard = {
     enabled = true,
     preset = {
@@ -60,3 +63,35 @@ vim.keymap.set('n', '<leader>bo', function() Snacks.bufdelete.other() end, { des
 for _, key in ipairs { '<C-/>', '<C-_>' } do
   vim.keymap.set({ 'n', 't' }, key, function() Snacks.terminal.toggle() end, { desc = 'Toggle terminal' })
 end
+
+-- Picker keymaps. See `:help snacks-picker-sources` for every source and its options
+local pick = Snacks.picker
+local map = vim.keymap.set
+map('n', '<leader>sh', function() pick.help() end, { desc = '[S]earch [H]elp' })
+map('n', '<leader>sk', function() pick.keymaps() end, { desc = '[S]earch [K]eymaps' })
+map('n', '<leader>sf', function() pick.files() end, { desc = '[S]earch [F]iles' })
+map('n', '<leader>ss', function() pick.pickers() end, { desc = '[S]earch [S]elect Picker' })
+map({ 'n', 'x' }, '<leader>sw', function() pick.grep_word() end, { desc = '[S]earch current [W]ord' })
+map('n', '<leader>sg', function() pick.grep() end, { desc = '[S]earch by [G]rep' })
+map('n', '<leader>sd', function() pick.diagnostics() end, { desc = '[S]earch [D]iagnostics' })
+map('n', '<leader>sr', function() pick.resume() end, { desc = '[S]earch [R]esume' })
+map('n', '<leader>s.', function() pick.recent() end, { desc = '[S]earch Recent Files ("." for repeat)' })
+map('n', '<leader>sc', function() pick.commands() end, { desc = '[S]earch [C]ommands' })
+map('n', '<leader><leader>', function() pick.buffers() end, { desc = '[ ] Find existing buffers' })
+map('n', '<leader>/', function() pick.lines() end, { desc = '[/] Fuzzily search in current buffer' })
+map('n', '<leader>s/', function() pick.grep_buffers() end, { desc = '[S]earch [/] in Open Files' })
+map('n', '<leader>sn', function() pick.files { cwd = vim.fn.stdpath 'config', follow = true } end, { desc = '[S]earch [N]eovim files' })
+
+-- LSP pickers, added when an LSP attaches to a buffer
+vim.api.nvim_create_autocmd('LspAttach', {
+  group = vim.api.nvim_create_augroup('snacks-picker-lsp-attach', { clear = true }),
+  callback = function(event)
+    local function bmap(lhs, fn, desc) map('n', lhs, fn, { buffer = event.buf, desc = desc }) end
+    bmap('grr', function() pick.lsp_references() end, '[G]oto [R]eferences')
+    bmap('gri', function() pick.lsp_implementations() end, '[G]oto [I]mplementation')
+    bmap('grd', function() pick.lsp_definitions() end, '[G]oto [D]efinition') -- jump back with <C-o>
+    bmap('grt', function() pick.lsp_type_definitions() end, '[G]oto [T]ype Definition')
+    bmap('gO', function() pick.lsp_symbols() end, 'Open Document Symbols')
+    bmap('gW', function() pick.lsp_workspace_symbols() end, 'Open Workspace Symbols')
+  end,
+})
