@@ -1,0 +1,13 @@
+font-thicken=true
+
+macos-titlebar-style = transparent
+macos-window-buttons = hidden
+macos-option-as-alt = true
+
+theme = dark:Catppuccin Macchiato,light:Catppuccin Latte
+#theme = dark: Gruvbox Dark, light: Gruvbox Light
+
+################################################
+# keybinds
+keybind=shift+ctrl+r=reload_config
+

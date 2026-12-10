@@ -1,0 +1,127 @@
+# Global mise config. Tracked by mise itself (see [dotfiles]): edits are saved
+# and synced automatically to the private BryanMcGahan/dotfiles-history repo.
+#
+# New machine (macOS or Linux):
+#   curl https://mise.run | sh
+#   ~/.local/bin/mise bootstrap --adopt BryanMcGahan/dotfiles-history
+# Later: mise bootstrap --update
+
+# ---------------------------------------------------------------- tools
+# Installed by mise itself: same binaries on macOS and Linux, no brew needed.
+[tools]
+bun = "latest"
+go = "latest"
+node = "latest"
+
+bat = "latest"
+bottom = "latest"
+eza = "latest"
+fzf = "latest"
+gh = "latest"
+just = "latest"
+lazygit = "latest"
+neovim = "latest"
+tree-sitter = "latest" # builds nvim-treesitter parsers
+ripgrep = "latest"
+starship = "latest"
+zoxide = "latest"
+herdr = "latest"
+uv = "latest"
+
+# ------------------------------------------------------------- packages
+# OS packages: Homebrew on macOS, apt/dnf/pacman on Linux.
+[bootstrap.packages]
+"brew:tmux" = { os = "macos" }
+tmux = { os = "linux" }
+zsh = { os = "linux" }
+git = { os = "linux" }
+curl = { os = "linux" }
+# C compiler, needed by nvim-treesitter
+cc = { os = "linux", names = { apt = "build-essential", dnf = "gcc", pacman = "base-devel" } }
+
+"brew-cask:ghostty" = { os = "macos" }
+"brew-cask:bitwarden" = { os = "macos" }
+"brew-cask:driceroland/tap/search" = { os = "macos" }
+"brew-cask:rectangle" = { os = "macos" }
+
+# ------------------------------------------------------------- dotfiles
+[dotfiles]
+# Tracked in place: the history watcher saves edits and syncs them to the
+# private dotfiles-history repo. `mise dot status` shows the state.
+"~/.zshrc" = { mode = "track" }
+"~/.zprofile" = { mode = "track" }
+"~/.tmux.conf" = { mode = "track" }
+"~/.config/nvim" = { mode = "track" }
+"~/.config/ghostty" = { mode = "track" }
+"~/.bin" = { mode = "track" }
+"~/.config/mise" = { mode = "track" }
+
+# --------------------------------------------------------------- shell
+[bootstrap.user]
+login_shell = "zsh"
+
+# ------------------------------------------------------- macOS settings
+# Ignored on Linux. Dock/Finder/menu bar pick up changes after
+# `killall Dock Finder SystemUIServer`; keyboard settings after logging out.
+[bootstrap.settings.macos.dock]
+autohide = true
+autohide_delay = 0.0
+magnification = false
+show_recents = false
+mru_spaces = false
+apps = [
+  "/Applications/Ghostty.app",
+  "/Applications/Search.app",
+  "/System/Applications/Mail.app",
+  "/System/Applications/Calendar.app",
+  "/System/Applications/Reminders.app",
+]
+
+[bootstrap.settings.macos.finder]
+show_all_files = true
+show_pathbar = true
+show_status_bar = true
+show_extensions_warning = false
+sort_folders_first = true
+preferred_view_style = "list"
+
+[bootstrap.settings.macos.keyboard]
+key_repeat = 2
+initial_key_repeat = 15
+press_and_hold = false
+automatic_capitalization = false
+automatic_spelling_correction = false
+fn_state = true
+
+[bootstrap.settings.macos.defaults]
+"com.apple.dock" = { tilesize = 17.0 }                                           # the Dock stores this as a float
+NSGlobalDomain = { AppleInterfaceStyle = "Dark", AppleShowAllExtensions = true }
+"com.apple.screencapture" = { "disable-shadow" = true }                          # location is set in [tasks.bootstrap]
+
+# ---------------------------------------------------------------- tasks
+# Runs at the end of every `mise bootstrap`, so keep it safe to repeat.
+[tasks.bootstrap]
+description = "Install apps that have no package (they update themselves afterwards)"
+run = '''
+# Screenshots go to ~/Pictures/Screenshots (needs $HOME, so it lives here, not in settings)
+if [ "$(uname -s)" = Darwin ]; then
+  mkdir -p "$HOME/Pictures/Screenshots"
+  defaults write com.apple.screencapture location "$HOME/Pictures/Screenshots"
+
+  # Default browser: Search.app. Uses built-in JXA, no extra package. macOS asks
+  # to confirm the change, so it only runs when Search isn't already the default.
+  osascript -l JavaScript -e '
+    ObjC.import("AppKit"); ObjC.import("CoreServices");
+    var id = "com.officecommun.search";
+    var app = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString("https://example.com"));
+    if (!app || ObjC.unwrap($.NSBundle.bundleWithURL(app).bundleIdentifier) !== id) {
+      ["http", "https"].forEach(function (s) { $.LSSetDefaultHandlerForURLScheme($(s), $(id)); });
+    }
+  ' >/dev/null
+fi
+
+curl -fsSL https://claude.ai/install.sh | bash
+'''
+
+[history]
+exclude = ["**/.DS_Store"]

@@ -1,0 +1,16 @@
+local H = dofile 'tests/helpers.lua'
+vim.opt.rtp:prepend(H.root)
+H.capture_warnings()
+vim.cmd.source(H.root .. '/init.lua')
+H.restore_notify()
+
+local lang = require('lang').load()
+H.ok(lang.servers.lua_ls ~= nil, 'lua_ls comes from lua/lang')
+H.ok(vim.lsp.is_enabled 'lua_ls', 'lua_ls enabled')
+H.ok(vim.lsp.is_enabled 'stylua', 'stylua enabled')
+local lsp_file = table.concat(vim.fn.readfile(H.root .. '/lua/plugins/lsp.lua'), '\n')
+H.ok(not lsp_file:find('lua_ls = {', 1, true), 'Lua server config no longer hard-coded in plugins/lsp.lua')
+H.eq(require('conform').formatters_by_ft, lang.formatters, 'conform uses lang formatters')
+H.eq(require('lint').linters_by_ft, lang.linters, 'lint uses lang linters')
+H.eq(#H.warnings, 0, 'no warnings at startup')
+H.finish()
