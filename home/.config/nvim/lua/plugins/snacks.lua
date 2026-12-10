@@ -72,65 +72,140 @@ vim.api.nvim_create_autocmd('BufDelete', {
   end,
 })
 
--- Buffers: close without closing the window (snacks' bufdelete keeps your layout)
-vim.keymap.set('n', '<leader>bd', function() Snacks.bufdelete() end, { desc = '[B]uffer [D]elete' })
-vim.keymap.set('n', '<leader>bo', function() Snacks.bufdelete.other() end, { desc = '[B]uffer delete [O]thers' })
-
--- Terminal: CTRL+/ toggles a terminal at the bottom (some terminals send CTRL+_ for it)
-for _, key in ipairs { '<C-/>', '<C-_>' } do
-  vim.keymap.set({ 'n', 't' }, key, function() Snacks.terminal.toggle() end, { desc = 'Toggle terminal' })
-end
-
--- Picker keymaps. See `:help snacks-picker-sources` for every source and its options
+-- Keymaps below follow LazyVim. See https://www.lazyvim.org/keymaps
 local pick = Snacks.picker
 local map = vim.keymap.set
-map('n', '<leader>sh', function() pick.help() end, { desc = '[S]earch [H]elp' })
-map('n', '<leader>sk', function() pick.keymaps() end, { desc = '[S]earch [K]eymaps' })
-map('n', '<leader>sf', function() pick.files() end, { desc = '[S]earch [F]iles' })
-map('n', '<leader>ss', function() pick.pickers() end, { desc = '[S]earch [S]elect Picker' })
-map({ 'n', 'x' }, '<leader>sw', function() pick.grep_word() end, { desc = '[S]earch current [W]ord' })
-map('n', '<leader>sg', function() pick.grep() end, { desc = '[S]earch by [G]rep' })
-map('n', '<leader>sd', function() pick.diagnostics() end, { desc = '[S]earch [D]iagnostics' })
-map('n', '<leader>sr', function() pick.resume() end, { desc = '[S]earch [R]esume' })
-map('n', '<leader>s.', function() pick.recent() end, { desc = '[S]earch Recent Files ("." for repeat)' })
-map('n', '<leader>sc', function() pick.commands() end, { desc = '[S]earch [C]ommands' })
-map('n', '<leader><leader>', function() pick.buffers() end, { desc = '[ ] Find existing buffers' })
-map('n', '<leader>/', function() pick.lines() end, { desc = '[/] Fuzzily search in current buffer' })
-map('n', '<leader>s/', function() pick.grep_buffers() end, { desc = '[S]earch [/] in Open Files' })
-map('n', '<leader>sn', function() pick.files { cwd = vim.fn.stdpath 'config', follow = true } end, { desc = '[S]earch [N]eovim files' })
+
+--- Project root for the current buffer, like LazyVim's: the LSP root, else the git root, else the cwd.
+--- Keys with a lowercase letter search the root; the uppercase version searches the cwd.
+local function root()
+  local path = vim.api.nvim_buf_get_name(0)
+  for _, client in ipairs(vim.lsp.get_clients { bufnr = 0 }) do
+    local dir = client.config.root_dir
+    if dir and path ~= '' and vim.startswith(path, dir) then return dir end
+  end
+  return vim.fs.root(0, '.git') or vim.uv.cwd()
+end
+
+-- Buffers: close without closing the window (snacks' bufdelete keeps your layout)
+map('n', '<leader>bd', function() Snacks.bufdelete() end, { desc = 'Delete Buffer' })
+map('n', '<leader>bo', function() Snacks.bufdelete.other() end, { desc = 'Delete Other Buffers' })
+
+-- Terminal: CTRL+/ toggles a terminal at the bottom (some terminals send CTRL+_ for it).
+-- In the terminal, press <Esc> twice for normal mode.
+for _, key in ipairs { '<C-/>', '<C-_>' } do
+  map({ 'n', 't' }, key, function() Snacks.terminal.toggle(nil, { cwd = root() }) end, { desc = 'Terminal (Root Dir)' })
+end
+map('n', '<leader>ft', function() Snacks.terminal(nil, { cwd = root() }) end, { desc = 'Terminal (Root Dir)' })
+map('n', '<leader>fT', function() Snacks.terminal() end, { desc = 'Terminal (cwd)' })
+
+-- Top-level pickers
+map('n', '<leader><space>', function() pick.files { cwd = root() } end, { desc = 'Find Files (Root Dir)' })
+map('n', '<leader>,', function() pick.buffers() end, { desc = 'Buffers' })
+map('n', '<leader>/', function() pick.grep { cwd = root() } end, { desc = 'Grep (Root Dir)' })
+map('n', '<leader>:', function() pick.command_history() end, { desc = 'Command History' })
+
+-- <leader>f: find
+map('n', '<leader>fb', function() pick.buffers() end, { desc = 'Buffers' })
+map('n', '<leader>fB', function() pick.buffers { hidden = true, nofile = true } end, { desc = 'Buffers (all)' })
+map('n', '<leader>fc', function() pick.files { cwd = vim.fn.stdpath 'config', follow = true } end, { desc = 'Find Config File' })
+map('n', '<leader>ff', function() pick.files { cwd = root() } end, { desc = 'Find Files (Root Dir)' })
+map('n', '<leader>fF', function() pick.files() end, { desc = 'Find Files (cwd)' })
+map('n', '<leader>fg', function() pick.git_files() end, { desc = 'Find Files (git-files)' })
+map('n', '<leader>fr', function() pick.recent() end, { desc = 'Recent' })
+map('n', '<leader>fR', function() pick.recent { filter = { cwd = true } } end, { desc = 'Recent (cwd)' })
+map('n', '<leader>fp', function() pick.projects() end, { desc = 'Projects' })
+
+-- <leader>s: search
+map('n', '<leader>s"', function() pick.registers() end, { desc = 'Registers' })
+map('n', '<leader>s/', function() pick.search_history() end, { desc = 'Search History' })
+map('n', '<leader>sa', function() pick.autocmds() end, { desc = 'Autocmds' })
+map('n', '<leader>sb', function() pick.lines() end, { desc = 'Buffer Lines' })
+map('n', '<leader>sB', function() pick.grep_buffers() end, { desc = 'Grep Open Buffers' })
+map('n', '<leader>sc', function() pick.command_history() end, { desc = 'Command History' })
+map('n', '<leader>sC', function() pick.commands() end, { desc = 'Commands' })
+map('n', '<leader>sd', function() pick.diagnostics() end, { desc = 'Diagnostics' })
+map('n', '<leader>sD', function() pick.diagnostics_buffer() end, { desc = 'Buffer Diagnostics' })
+map('n', '<leader>sg', function() pick.grep { cwd = root() } end, { desc = 'Grep (Root Dir)' })
+map('n', '<leader>sG', function() pick.grep() end, { desc = 'Grep (cwd)' })
+map('n', '<leader>sh', function() pick.help() end, { desc = 'Help Pages' })
+map('n', '<leader>sH', function() pick.highlights() end, { desc = 'Highlights' })
+map('n', '<leader>si', function() pick.icons() end, { desc = 'Icons' })
+map('n', '<leader>sj', function() pick.jumps() end, { desc = 'Jumps' })
+map('n', '<leader>sk', function() pick.keymaps() end, { desc = 'Keymaps' })
+map('n', '<leader>sl', function() pick.loclist() end, { desc = 'Location List' })
+map('n', '<leader>sm', function() pick.marks() end, { desc = 'Marks' })
+map('n', '<leader>sM', function() pick.man() end, { desc = 'Man Pages' })
+map('n', '<leader>sq', function() pick.qflist() end, { desc = 'Quickfix List' })
+map('n', '<leader>sR', function() pick.resume() end, { desc = 'Resume' })
+map('n', '<leader>su', function() pick.undo() end, { desc = 'Undotree' })
+map({ 'n', 'x' }, '<leader>sw', function() pick.grep_word { cwd = root() } end, { desc = 'Visual selection or word (Root Dir)' })
+map({ 'n', 'x' }, '<leader>sW', function() pick.grep_word() end, { desc = 'Visual selection or word (cwd)' })
+map('n', '<leader>ss', function() pick.lsp_symbols() end, { desc = 'LSP Symbols' })
+map('n', '<leader>sS', function() pick.lsp_workspace_symbols() end, { desc = 'LSP Workspace Symbols' })
+map('n', '<leader>uC', function() pick.colorschemes() end, { desc = 'Colorschemes' })
+
+-- <leader>g: git
+map('n', '<leader>gg', function() Snacks.lazygit { cwd = root() } end, { desc = 'Lazygit (Root Dir)' })
+map('n', '<leader>gG', function() Snacks.lazygit() end, { desc = 'Lazygit (cwd)' })
+map('n', '<leader>gb', function() pick.git_log_line() end, { desc = 'Git Blame Line' })
+map('n', '<leader>gf', function() pick.git_log_file() end, { desc = 'Git Current File History' })
+map('n', '<leader>gl', function() pick.git_log { cwd = root() } end, { desc = 'Git Log' })
+map('n', '<leader>gL', function() pick.git_log() end, { desc = 'Git Log (cwd)' })
+map('n', '<leader>gd', function() pick.git_diff() end, { desc = 'Git Diff (hunks)' })
+map('n', '<leader>gs', function() pick.git_status() end, { desc = 'Git Status' })
+map('n', '<leader>gS', function() pick.git_stash() end, { desc = 'Git Stash' })
+map({ 'n', 'x' }, '<leader>gB', function() Snacks.gitbrowse() end, { desc = 'Git Browse (open)' })
+map({ 'n', 'x' }, '<leader>gY', function()
+  Snacks.gitbrowse {
+    open = function(url) vim.fn.setreg('+', url) end,
+    notify = false,
+  }
+end, { desc = 'Git Browse (copy)' })
+
+-- <leader>c: code. LSP rename / code actions are in lua/plugins/lsp.lua
+map('n', '<leader>cR', function() Snacks.rename.rename_file() end, { desc = 'Rename File' })
 
 -- LSP pickers, added when an LSP attaches to a buffer
 vim.api.nvim_create_autocmd('LspAttach', {
   group = vim.api.nvim_create_augroup('snacks-picker-lsp-attach', { clear = true }),
   callback = function(event)
-    local function bmap(lhs, fn, desc) map('n', lhs, fn, { buffer = event.buf, desc = desc }) end
-    bmap('grr', function() pick.lsp_references() end, '[G]oto [R]eferences')
-    bmap('gri', function() pick.lsp_implementations() end, '[G]oto [I]mplementation')
-    bmap('grd', function() pick.lsp_definitions() end, '[G]oto [D]efinition') -- jump back with <C-o>
-    bmap('grt', function() pick.lsp_type_definitions() end, '[G]oto [T]ype Definition')
-    bmap('gO', function() pick.lsp_symbols() end, 'Open Document Symbols')
-    bmap('gW', function() pick.lsp_workspace_symbols() end, 'Open Workspace Symbols')
+    local function bmap(lhs, fn, desc, opts) map('n', lhs, fn, vim.tbl_extend('force', { buffer = event.buf, desc = desc }, opts or {})) end
+    bmap('gd', function() pick.lsp_definitions() end, 'Goto Definition') -- jump back with <C-o>
+    bmap('gD', function() pick.lsp_declarations() end, 'Goto Declaration')
+    -- nowait: don't wait to see if you're typing one of Neovim's built-in gr* keys
+    bmap('gr', function() pick.lsp_references() end, 'References', { nowait = true })
+    bmap('gI', function() pick.lsp_implementations() end, 'Goto Implementation')
+    bmap('gy', function() pick.lsp_type_definitions() end, 'Goto T[y]pe Definition')
+    bmap('gai', function() pick.lsp_incoming_calls() end, 'C[a]lls Incoming')
+    bmap('gao', function() pick.lsp_outgoing_calls() end, 'C[a]lls Outgoing')
     -- Jump between highlighted references (set per buffer so filetype ]] / [[ maps don't win)
-    bmap(']]', function() Snacks.words.jump(vim.v.count1) end, 'Next reference')
-    bmap('[[', function() Snacks.words.jump(-vim.v.count1) end, 'Previous reference')
+    bmap(']]', function() Snacks.words.jump(vim.v.count1) end, 'Next Reference')
+    bmap('[[', function() Snacks.words.jump(-vim.v.count1) end, 'Prev Reference')
+    bmap('<A-n>', function() Snacks.words.jump(vim.v.count1, true) end, 'Next Reference')
+    bmap('<A-p>', function() Snacks.words.jump(-vim.v.count1, true) end, 'Prev Reference')
   end,
 })
 
--- Explorer: <leader>e toggles it, \ toggles it with the current file revealed
-local function explorer_toggle(reveal)
+-- Explorer: <leader>e / <leader>fe toggle it at the project root, <leader>E / <leader>fE at the cwd.
+-- \ toggles it with the current file revealed.
+local function explorer_toggle(opts)
   local open = pick.get { source = 'explorer' }
   if #open > 0 then
     for _, p in ipairs(open) do
       p:close()
     end
-  elseif reveal then
+  elseif opts.reveal then
     Snacks.explorer.reveal()
   else
-    Snacks.explorer()
+    Snacks.explorer { cwd = opts.cwd }
   end
 end
-map('n', '<leader>e', function() explorer_toggle(false) end, { desc = 'File [E]xplorer toggle' })
-map('n', '\\', function() explorer_toggle(true) end, { desc = 'File explorer reveal' })
+map('n', '<leader>e', function() explorer_toggle { cwd = root() } end, { desc = 'Explorer Snacks (root dir)' })
+map('n', '<leader>fe', function() explorer_toggle { cwd = root() } end, { desc = 'Explorer Snacks (root dir)' })
+map('n', '<leader>E', function() explorer_toggle { cwd = vim.uv.cwd() } end, { desc = 'Explorer Snacks (cwd)' })
+map('n', '<leader>fE', function() explorer_toggle { cwd = vim.uv.cwd() } end, { desc = 'Explorer Snacks (cwd)' })
+map('n', '\\', function() explorer_toggle { reveal = true } end, { desc = 'Explorer reveal current file' })
 
 -- Close the explorer when the last other window is closed, so :q quits Neovim
 vim.api.nvim_create_autocmd('QuitPre', {
@@ -153,7 +228,56 @@ vim.api.nvim_create_autocmd('QuitPre', {
   end,
 })
 
--- Files and git
-map('n', '<leader>cR', function() Snacks.rename.rename_file() end, { desc = '[C]ode [R]ename file' })
-map('n', '<leader>gg', function() Snacks.lazygit() end, { desc = 'Lazy[G]it' })
-map({ 'n', 'x' }, '<leader>gb', function() Snacks.gitbrowse() end, { desc = '[G]it [B]rowse (open on web)' })
+-- <leader>u: UI toggles. which-key shows whether each one is on or off.
+local toggle = Snacks.toggle
+toggle.option('spell', { name = 'Spelling' }):map '<leader>us'
+toggle.option('wrap', { name = 'Wrap' }):map '<leader>uw'
+toggle.option('relativenumber', { name = 'Relative Number' }):map '<leader>uL'
+toggle.line_number():map '<leader>ul'
+toggle.diagnostics():map '<leader>ud'
+toggle.option('conceallevel', { off = 0, on = vim.o.conceallevel > 0 and vim.o.conceallevel or 2, name = 'Conceal Level' }):map '<leader>uc'
+toggle.option('showtabline', { off = 0, on = vim.o.showtabline > 0 and vim.o.showtabline or 2, name = 'Tabline' }):map '<leader>uA'
+toggle.option('background', { off = 'light', on = 'dark', name = 'Dark Background' }):map '<leader>ub'
+toggle.treesitter():map '<leader>uT'
+toggle.inlay_hints():map '<leader>uh'
+toggle.zen():map '<leader>uz'
+toggle.zoom():map('<leader>uZ'):map '<leader>wm'
+toggle
+  .new({
+    id = 'indent_guides',
+    name = 'Indent Guides',
+    get = function() return require('ibl.config').get_config(0).enabled end,
+    set = function(state) require('ibl').update { enabled = state } end,
+  })
+  :map '<leader>ug'
+toggle
+  .new({
+    id = 'git_signs',
+    name = 'Git Signs',
+    get = function() return require('gitsigns.config').config.signcolumn end,
+    set = function(state) require('gitsigns').toggle_signs(state) end,
+  })
+  :map '<leader>uG'
+-- Format on save: <leader>uf for every buffer, <leader>uF for this one (see lua/plugins/conform.lua)
+toggle
+  .new({
+    id = 'autoformat',
+    name = 'Auto Format (Global)',
+    get = function() return vim.g.autoformat == true end,
+    set = function(state)
+      vim.g.autoformat = state
+      vim.b.autoformat = nil
+    end,
+  })
+  :map '<leader>uf'
+toggle
+  .new({
+    id = 'autoformat_buffer',
+    name = 'Auto Format (Buffer)',
+    get = function()
+      if vim.b.autoformat ~= nil then return vim.b.autoformat end
+      return vim.g.autoformat == true
+    end,
+    set = function(state) vim.b.autoformat = state end,
+  })
+  :map '<leader>uF'
