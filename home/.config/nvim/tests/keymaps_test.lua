@@ -21,6 +21,9 @@ local expected = {
   { 'n', '<leader>td' }, { 'n', '<leader>tn' }, { 'n', '<leader>ts' },
   -- which-key
   { 'n', '<leader>?' },
+  -- snacks: picker, explorer, git, rename
+  { 'n', '<leader>sf' }, { 'n', '<leader>sg' }, { 'n', '<leader>e' }, { 'n', '\\' },
+  { 'n', '<leader>gg' }, { 'n', '<leader>gb' }, { 'n', '<leader>cR' },
 }
 for _, e in ipairs(expected) do
   local d = desc(e[1], e[2])
@@ -32,7 +35,7 @@ local groups = {}
 for _, s in ipairs(require('which-key.config').options.spec or {}) do
   if s.group then groups[s[1]] = s.group end
 end
-for _, g in ipairs { '<leader>b', '<leader>c', '<leader>s', '<leader>t', '<leader>h', '<leader>w', 's', 'gr' } do
+for _, g in ipairs { '<leader>b', '<leader>c', '<leader>s', '<leader>t', '<leader>h', '<leader>w', '<leader>g', 's', 'gr' } do
   H.ok(groups[g] ~= nil, 'which-key group for ' .. g)
 end
 H.finish()
