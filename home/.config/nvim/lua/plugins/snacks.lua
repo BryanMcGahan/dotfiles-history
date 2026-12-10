@@ -2,6 +2,12 @@
 --  - dashboard: shown when Neovim starts without a file. See `:help snacks-dashboard`
 --  - picker: fuzzy finder for files, grep, LSP, help and more. See `:help snacks-picker`
 --    In a picker, ? shows its keymaps. Snacks.picker.pickers() lists every picker.
+--  - explorer: file tree (a picker in disguise, so the same keys work). See `:help snacks-explorer`
+--  - bigfile: turns off heavy features (treesitter, LSP) in huge files
+--  - quickfile: shows `nvim somefile` before plugins finish loading
+--  - input: nicer prompt for vim.ui.input (LSP rename, etc.)
+--  - words: highlights LSP references of the word under the cursor; ]] / [[ jump between them
+--  - rename, lazygit, gitbrowse: used by the keymaps at the bottom of this file
 
 local gh = require('config.pack').gh
 
@@ -12,7 +18,18 @@ local function icon(i) return vim.g.have_nerd_font and i or '' end
 
 require('snacks').setup {
   -- Also replaces vim.ui.select (code actions, etc.) with a picker
-  picker = { enabled = true, ui_select = true },
+  picker = {
+    enabled = true,
+    ui_select = true,
+    sources = {
+      explorer = { layout = { layout = { position = 'right' } } }, -- tree on the right, like neo-tree had it
+    },
+  },
+  explorer = { enabled = true },
+  bigfile = { enabled = true },
+  quickfile = { enabled = true },
+  input = { enabled = true },
+  words = { enabled = true },
   dashboard = {
     enabled = true,
     preset = {
