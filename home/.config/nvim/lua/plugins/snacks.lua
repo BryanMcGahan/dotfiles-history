@@ -110,5 +110,45 @@ vim.api.nvim_create_autocmd('LspAttach', {
     bmap('grt', function() pick.lsp_type_definitions() end, '[G]oto [T]ype Definition')
     bmap('gO', function() pick.lsp_symbols() end, 'Open Document Symbols')
     bmap('gW', function() pick.lsp_workspace_symbols() end, 'Open Workspace Symbols')
+    -- Jump between highlighted references (set per buffer so filetype ]] / [[ maps don't win)
+    bmap(']]', function() Snacks.words.jump(vim.v.count1) end, 'Next reference')
+    bmap('[[', function() Snacks.words.jump(-vim.v.count1) end, 'Previous reference')
   end,
 })
+
+-- Explorer: <leader>e toggles it, \ toggles it with the current file revealed
+local function explorer_toggle(reveal)
+  local open = pick.get { source = 'explorer' }
+  if #open > 0 then
+    for _, p in ipairs(open) do
+      p:close()
+    end
+  elseif reveal then
+    Snacks.explorer.reveal()
+  else
+    Snacks.explorer()
+  end
+end
+map('n', '<leader>e', function() explorer_toggle(false) end, { desc = 'File [E]xplorer toggle' })
+map('n', '\\', function() explorer_toggle(true) end, { desc = 'File explorer reveal' })
+
+-- Close the explorer when the last other window is closed, so :q quits Neovim
+vim.api.nvim_create_autocmd('QuitPre', {
+  group = vim.api.nvim_create_augroup('snacks-explorer-last-window', { clear = true }),
+  callback = function()
+    local cur = vim.api.nvim_get_current_win()
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      local is_float = vim.api.nvim_win_get_config(win).relative ~= ''
+      local is_picker = vim.bo[vim.api.nvim_win_get_buf(win)].filetype:match '^snacks_' ~= nil
+      if win ~= cur and not is_float and not is_picker then return end -- another real window remains
+    end
+    for _, p in ipairs(pick.get { source = 'explorer' }) do
+      p:close()
+    end
+  end,
+})
+
+-- Files and git
+map('n', '<leader>cR', function() Snacks.rename.rename_file() end, { desc = '[C]ode [R]ename file' })
+map('n', '<leader>gg', function() Snacks.lazygit() end, { desc = 'Lazy[G]it' })
+map({ 'n', 'x' }, '<leader>gb', function() Snacks.gitbrowse() end, { desc = '[G]it [B]rowse (open on web)' })
