@@ -21,6 +21,13 @@ vim.schedule(function() vim.o.clipboard = 'unnamedplus' end)
 
 vim.o.breakindent = true
 
+-- Indent with 4 spaces by default. guess-indent (lua/plugins/guess-indent.lua) still matches
+-- what an existing file uses, and some filetypes (e.g. Go: tabs) set their own.
+vim.o.expandtab = true -- Insert spaces when pressing <Tab>
+vim.o.tabstop = 4 -- A tab character is shown 4 columns wide
+vim.o.shiftwidth = 4 -- >>, << and auto-indent move by 4
+vim.o.softtabstop = 4 -- <Tab> / <BS> in insert mode move by 4
+
 -- Keep undo history after closing and reopening a file
 vim.o.undofile = true
 
@@ -51,7 +58,7 @@ vim.o.inccommand = 'split'
 vim.o.cursorline = true
 
 -- Minimal number of screen lines to keep above and below the cursor
-vim.o.scrolloff = 10
+vim.o.scrolloff = 25
 
 -- Ask to save instead of failing on operations like `:q` with unsaved changes
 vim.o.confirm = true
