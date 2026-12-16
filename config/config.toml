@@ -27,6 +27,7 @@ starship = "latest"
 zoxide = "latest"
 herdr = "latest"
 uv = "latest"
+python = "latest"
 
 # ------------------------------------------------------------- packages
 # OS packages: Homebrew on macOS, apt/dnf/pacman on Linux.
